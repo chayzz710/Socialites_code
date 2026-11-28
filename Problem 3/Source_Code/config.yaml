@@ -1,0 +1,60 @@
+# ---------------------------------------------------------------
+# Single source of truth for every hyper-parameter / setting.
+# Paths are relative to the project root (the folder that contains Source_Code/).
+# ---------------------------------------------------------------
+seeds: [42, 43, 44]            # one full split+train+eval run per seed
+
+paths:
+  raw_data: data/tweets.jsonl   # JSON-lines file (.jsonl or .jsonl.gz)
+  interim_dir: data/interim     # parsed tweets/users (shared by all seeds)
+  output_dir: outputs           # per-seed results: outputs/seed_<seed>/
+  viz_dir: Visualizations
+
+parse:
+  chunk_size: 200000            # tweets per parquet part (controls RAM)
+  max_rows: 500000                # set e.g. 50000 to parse only a sample
+  count_retweet_mentions: true  # treat "RT @user:" as author -> user mention edge
+
+graph:
+  max_nodes: null               # keep only the N highest-degree users (null = all). Use for RAM limits.
+
+split:
+  test_frac: 0.05               # fraction of directed mention edges removed as missing links
+  val_frac: 0.05                # fraction of the remaining TRAIN edges used for GNN early stopping
+  neg_ratio: 1                  # test/val negatives per positive
+  strict_feature_isolation: true  # drop hashtags of tweets that contain a held-out mention from ALL features
+
+features:
+  hashtag_max_users: 500        # hashtags used by more users than this are skipped when building user-user links
+  hashtag_min_shared: 1         # min #unique shared hashtags for a hashtag-network edge
+  hashtag_max_neighbors: 50     # keep top-k strongest hashtag neighbours per user (null = no pruning)
+  svd_dim: 64
+  tfidf_min_df: 2
+  top_langs: 10
+  top_locations: 30
+
+heuristics:
+  katz_max_len: 3               # truncated Katz: sum_{k=1..L} beta^k A^k   (L in 1..4)
+  katz_beta: 0.005              # capped to 0.9/lambda_max(A) automatically
+  batch_size: 500
+
+gnn:
+  models: [gcn, gat]
+  message_passing: hashtag      # "hashtag" or "hashtag+mention_train"
+  hidden_dim: 128
+  out_dim: 64
+  num_layers: 2
+  gat_heads: 4
+  dropout: 0.5
+  lr: 0.005
+  weight_decay: 5.0e-4
+  epochs: 200
+  patience: 20
+  batch_size: 65536             # supervised edges per optimisation step
+  neg_ratio: 1                  # fresh training negatives per positive, resampled every step
+  decoder_hidden: 128
+  device: auto                  # auto | cpu | cuda
+
+eval:
+  precision_at_k: [100, 1000]   # plus Precision@R (R = #positives)
+  hits_at_k: [50, 100]

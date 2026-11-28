@@ -1,0 +1,12 @@
+# Tested with Python 3.12.3 (Linux). Exact versions used to produce the reported results.
+pandas==3.0.6
+numpy==2.5.4
+scipy==1.18.1
+networkx==3.7
+scikit-learn==1.9.1
+matplotlib==3.11.2
+PyYAML==6.0.3
+pyarrow==26.0.1
+tabulate==0.10.0
+torch==2.15.0
+torch_geometric==2.8.1
